@@ -21,6 +21,8 @@
  *   'depense' → compte dans les dépenses. Un crédit dans une catégorie de
  *               dépense vient EN DÉDUCTION de cette catégorie.
  *   'revenu'  → compte dans les entrées.
+ *   'epargne' → ni dépense ni revenu : groupe Épargne (débit = épargné,
+ *               crédit = retour depuis l'épargne).
  *   'exclu'   → ni dépense ni revenu (virements entre tes comptes…).
  * ===================================================================== */
 
@@ -39,6 +41,10 @@ window.REGLES = {
     'FRANCE TRAVAIL', 'BANQUE', 'ASSURANCE', 'ASSURANCES', 'MUTUELLE',
     'MAIRIE', 'UNIVERSITE', 'CROUS', 'SNCF', 'AMAZON', 'PAYPAL', 'REVOLUT', 'EXEMPLE',
   ],
+
+  // Épargne : mots (entiers) qui signalent un compte d'épargne ou d'investissement.
+  // Débit = argent mis de côté, crédit = argent qui en revient.
+  motsEpargne: ['LIVRET', 'LDDS', 'LEP', 'PEA', 'TRADE REPUBLIC', 'XTB', 'ASSURANCE VIE'],
 
   // Organismes de remboursement de soins (en plus de la sous-catégorie banque).
   organismesSante: ['CPAM', 'C.P.A.M.', 'AMELI', 'MUTUELLE', 'HARMONIE', 'MGEN', 'ALAN'],
@@ -70,7 +76,8 @@ window.REGLES = {
   /* ---- Règles, dans l'ordre ------------------------------------------ */
   // `badge` = texte court affiché dans le tableau pour vérifier.
   // `si(op, ctx)` = condition. `alors` = { categorie, type } ou fonction.
-  // ctx.contient(texte, mot) / ctx.commencePar(texte, mot) / ctx.estMoi(nom)
+  // ctx.contient(texte, mot) / ctx.contientMot(texte, mot) (mot entier :
+  // « PEA » ne trouve pas « PEAGE ») / ctx.commencePar(texte, mot) / ctx.estMoi(nom)
   // ctx.estEntreprise(texte) / ctx.estVirement(op) / ctx.employeur
   ordre: [
     {
@@ -96,9 +103,28 @@ window.REGLES = {
       alors: { categorie: 'Entre amis', type: 'depense' },
     },
     {
+      id: 'epargne-sortie',
+      badge: 'Épargne (versement)',
+      // 3a. Versement vers l'épargne : mot d'épargne dans le libellé, ou
+      //     virement vers mon propre nom (nom saisi dans les Réglages).
+      si: (op, c) => op.debit && (REGLES.motsEpargne.some(m => c.contientMot(op.simple + ' ' + op.libelle, m))
+        || (c.estVirement(op) && c.estMoi(op.simple + ' ' + op.libelle) === true)),
+      alors: { categorie: 'Épargne', type: 'epargne' },
+    },
+    {
+      id: 'epargne-retour',
+      badge: 'Épargne (retour)',
+      // 3b. Retour depuis l'épargne : « VIR. VERS COMPTE CHEQUE » en crédit,
+      //     virement reçu de mon propre nom, ou mot d'épargne en crédit.
+      si: (op, c) => op.credit && (c.contient(op.simple + ' ' + op.libelle, 'VERS COMPTE CHEQUE')
+        || REGLES.motsEpargne.some(m => c.contientMot(op.simple + ' ' + op.libelle, m))
+        || (c.estVirement(op) && c.estMoi(op.simple + ' ' + op.libelle) === true)),
+      alors: { categorie: 'Épargne', type: 'epargne' },
+    },
+    {
       id: 'exclue',
       badge: 'Transaction exclue',
-      // 3. Virements internes, livret, PEA… marqués par la banque.
+      // 3c. Autres virements internes marqués par la banque.
       si: (op, c) => c.commencePar(op.cat, 'TRANSACTION EXCLUE'),
       alors: { categorie: 'Exclu', type: 'exclu' },
     },

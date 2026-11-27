@@ -22,21 +22,33 @@ window.Analyse = (() => {
 
   const dansPeriode = (ops, p) => ops.filter(o => { const m = mois(o.date); return m >= p.debut && m <= p.fin; });
 
+  /* Groupes (champ `nature`) :
+   *   depense → seul groupe compté dans les dépenses (chiffres, mois, donut, top, abonnements)
+   *   revenu  → entrées
+   *   epargne → ni dépense ni revenu ; épargne nette = versements − retours
+   *   exclu   → ignoré partout */
   function chiffres(ops, p) {
-    let depenses = 0, revenus = 0, voyages = 0;
+    let depenses = 0, revenus = 0, voyages = 0, epargne = 0;
     for (const o of ops) {
       if (o.nature === 'depense') { depenses -= o.montant; if (o.categorie === 'Voyages') voyages -= o.montant; }
       else if (o.nature === 'revenu') revenus += o.montant;
+      else if (o.nature === 'epargne') epargne -= o.montant;
     }
     const nbMois = Math.max(1, p.mois.length);
-    return { depenses, revenus, voyages, solde: revenus - depenses, moyenne: depenses / nbMois, nbMois };
+    return {
+      depenses, revenus, voyages, epargne,
+      solde: revenus - depenses,                       // Revenus − Dépenses (hors épargne et exclus)
+      tauxEpargne: revenus > 0 ? epargne / revenus : null,
+      moyenne: depenses / nbMois, nbMois,
+    };
   }
 
-  /* Dépense nette par mois (optionnellement pour une catégorie). */
-  function parMois(ops, p, categorie) {
+  /* Montant net par mois pour un groupe (`nature`), éventuellement une catégorie.
+   * Dépenses et épargne sont comptées en positif quand l'argent sort. */
+  function parMois(ops, p, categorie, nature = 'depense') {
     const m = Object.fromEntries(p.mois.map(x => [x, 0]));
     for (const o of ops) {
-      if (o.nature !== 'depense' || (categorie && o.categorie !== categorie)) continue;
+      if (o.nature !== nature || (categorie && o.categorie !== categorie)) continue;
       const k = mois(o.date); if (k in m) m[k] -= o.montant;
     }
     return p.mois.map(x => ({ mois: x, valeur: round(m[x]) }));

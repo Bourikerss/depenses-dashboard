@@ -37,6 +37,13 @@ window.Categoriseur = (() => {
     return t.includes(m);
   };
   const commencePar = (texte, mot) => N(texte).startsWith(N(mot));
+  // Mot entier : « PEA » ne trouve pas « PEAGE », « LEP » pas « LEPRINCE ».
+  const contientMot = (texte, mot) => {
+    const m = N(mot);
+    if (!m) return false;
+    const t = ' ' + N(texte).replace(/[^A-Z0-9]+/g, ' ') + ' ';
+    return t.includes(' ' + m.replace(/[^A-Z0-9]+/g, ' ').trim() + ' ');
+  };
 
   /* Clé « commerçant » : libellé simplifié sans préfixe CB/PRLV ni numéros. */
   function cleCommercant(op) {
@@ -55,6 +62,7 @@ window.Categoriseur = (() => {
   function typePourCategorie(cat) {
     const n = N(cat);
     if (n === 'EXCLU') return 'exclu';
+    if (n === 'EPARGNE') return 'epargne';
     if (n.startsWith('REVENUS')) return 'revenu';
     return 'depense';
   }
@@ -66,7 +74,7 @@ window.Categoriseur = (() => {
     let incertain = false;
 
     const ctx = {
-      contient, commencePar,
+      contient, contientMot, commencePar,
       employeur: N(employeur || REGLES.employeur),
       estVirement: op => op.type.startsWith('VIR'),
       estEntreprise: texte => {

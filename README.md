@@ -32,6 +32,15 @@ Si la colonne « Categorie » de la banque est présente, elle sert de base.
 
 En local, ouvre simplement `index.html`. Pour que le bouton d'exemple fonctionne, lance plutôt `python3 -m http.server` puis ouvre http://localhost:8000.
 
+### Le groupe Épargne
+
+L'épargne n'est ni une dépense ni un revenu. Elle n'entre dans aucun calcul de dépenses : chiffres clés, graphique par mois, donut, top commerçants et abonnements.
+
+- **Versement** : un libellé contenant LIVRET, LDDS, LEP, PEA, TRADE REPUBLIC, XTB ou ASSURANCE VIE (mot entier : « PEAGE » ne compte pas), ou un virement vers ton propre nom.
+- **Retour** : « VIR. VERS COMPTE CHEQUE » en crédit, un virement reçu de ton propre nom, ou un des mots ci-dessus en crédit.
+- **Chiffres clés** : « Épargné sur la période » (versements − retours) et « Taux d'épargne » (épargne nette / revenus).
+- Les mots se modifient dans `motsEpargne`, dans `js/rules.js`. Les virements à ton nom ne sont reconnus qu'une fois ton nom indiqué dans les Réglages.
+
 ## 3. Modifier les règles de catégorie
 
 Tout est dans [`js/rules.js`](js/rules.js) :
@@ -43,9 +52,10 @@ Tout est dans [`js/rules.js`](js/rules.js) :
 - `type` vaut :
   - `'depense'` : un crédit dans cette catégorie vient en déduction (remboursements santé, retours Revolut, frais pro remboursés…) ;
   - `'revenu'` ;
-  - `'exclu'` : ni dépense ni revenu.
+  - `'epargne'` : groupe Épargne ;
+  - `'exclu'` : ni dépense ni revenu (ignoré partout).
 - Les textes sont comparés en majuscules et sans accents. Écris donc `'ENVOYE DEPUIS REVOLUT'`, pas « Envoyé depuis Revolut ».
-- `marqueursEntreprise`, `organismesSante`, `libelles` et `motsClesSecours` sont de simples listes à compléter.
+- `motsEpargne`, `marqueursEntreprise`, `organismesSante`, `libelles` et `motsClesSecours` sont de simples listes à compléter.
 
 Exemple de règle supplémentaire, à placer dans `ordre` avant `'a-categoriser'` :
 

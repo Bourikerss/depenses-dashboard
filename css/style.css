@@ -17,6 +17,7 @@
   --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
   --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
   --s-autre: #a9a79f;
+  --epargne: var(--s3);
   --rayon: 10px;
 }
 @media (prefers-color-scheme: dark) {
@@ -97,7 +98,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; }
 .alerte { background: var(--alerte-fond); border: 1px solid var(--bord); border-radius: var(--rayon); padding: .6rem .8rem; font-size: .88rem; }
 
 /* Chiffres clés */
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
 .kpi { background: var(--surface); border: 1px solid var(--bord); border-radius: var(--rayon); padding: .8rem 1rem; }
 .kpi .titre { color: var(--encre-2); font-size: .85rem; }
 .kpi .valeur { font-size: 1.55rem; font-weight: 650; font-variant-numeric: tabular-nums; margin-top: .15rem; white-space: nowrap; }

@@ -57,6 +57,28 @@ window.Graphes = (() => {
     });
   }
 
+  /* Barres côte à côte (ex. Dépenses / Épargne), même axe, avec légende. */
+  function barresGroupees(id, series) {
+    const o = base();
+    o.scales = axes();
+    o.plugins.legend = { display: true, position: 'top', align: 'end', labels: { boxWidth: 12, boxHeight: 12, useBorderRadius: true, borderRadius: 3 } };
+    o.plugins.tooltip.displayColors = true;
+    o.plugins.tooltip.callbacks.title = items => nomMois(series[0].donnees[items[0].dataIndex].mois);
+    o.plugins.tooltip.callbacks.label = c => ` ${c.dataset.label} : ${euros.format(c.parsed.y)}`;
+    dessiner(id, {
+      type: 'bar',
+      data: {
+        labels: series[0].donnees.map(d => nomMois(d.mois)),
+        datasets: series.map(s => ({
+          label: s.nom, data: s.donnees.map(d => d.valeur), backgroundColor: s.couleur,
+          borderRadius: 4, borderSkipped: 'start', maxBarThickness: 26,
+          categoryPercentage: 0.8, barPercentage: 0.92,
+        })),
+      },
+      options: o,
+    });
+  }
+
   function donut(id, parts) {
     const o = base();
     o.interaction = { mode: 'nearest', intersect: true };
@@ -75,5 +97,5 @@ window.Graphes = (() => {
 
   function toutDetruire() { Object.keys(instances).forEach(k => { instances[k].destroy(); delete instances[k]; }); }
 
-  return { barres, donut, toutDetruire, euros, nomMois, css };
+  return { barres, barresGroupees, donut, toutDetruire, euros, nomMois, css };
 })();

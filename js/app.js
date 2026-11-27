@@ -5,7 +5,7 @@
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const dateFr = d => d.split('-').reverse().join('/');
   const PAS = 100;
-  const CATEGORIES_FIXES = ['Voyages', 'Entre amis', 'Santé', 'Frais pro remboursés', 'Autres', 'Revenus / Salaire', 'Exclu'];
+  const CATEGORIES_FIXES = ['Voyages', 'Entre amis', 'Santé', 'Frais pro remboursés', 'Autres', 'Revenus / Salaire', 'Épargne', 'Exclu'];
 
   const etat = {
     fichiers: Stockage.fichiers(),
@@ -23,7 +23,9 @@
     // Couleurs fixées par catégorie (classement sur tout l'historique),
     // pour qu'un changement de période ne repeigne pas les catégories.
     const tot = Analyse.parCategorie(etat.ops).filter(c => c.valeur > 0);
-    etat.couleurs = new Map(tot.slice(0, 7).map((c, i) => [c.categorie, `--s${i + 1}`]));
+    // La couleur 3 est réservée au groupe Épargne (graphique mensuel).
+    const SLOTS = ['--s1', '--s2', '--s4', '--s5', '--s6', '--s7', '--s8'];
+    etat.couleurs = new Map(tot.slice(0, SLOTS.length).map((c, i) => [c.categorie, SLOTS[i]]));
     afficher();
   }
   const couleur = cat => Graphes.css(etat.couleurs.get(cat) || '--s-autre');
@@ -46,7 +48,10 @@
     $('#alerte-nom').hidden = !revolutSansNom;
 
     afficherKpis(Analyse.chiffres(ops, p));
-    Graphes.barres('g-mois', Analyse.parMois(ops, p), Graphes.css('--s1'));
+    Graphes.barresGroupees('g-mois', [
+      { nom: 'Dépenses', donnees: Analyse.parMois(ops, p), couleur: Graphes.css('--s1') },
+      { nom: 'Épargne', donnees: Analyse.parMois(ops, p, null, 'epargne'), couleur: Graphes.css('--epargne') },
+    ]);
     afficherCategories(Analyse.parCategorie(ops));
     Graphes.barres('g-voyages', Analyse.parMois(ops, p, 'Voyages'), couleur('Voyages'));
     afficherTop(Analyse.topCommercants(ops));
@@ -57,14 +62,18 @@
 
   const libelleMois = ym => { const [a, m] = ym.split('-').map(Number); return new Date(a, m - 1, 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' }); };
 
+  const pct = new Intl.NumberFormat('fr-FR', { style: 'percent', maximumFractionDigits: 1 });
+  const signe = v => (v > 0 ? '+' : '') + euros.format(v);
   function afficherKpis(k) {
     const tuile = (titre, valeur, detail) => `<div class="kpi"><div class="titre">${titre}</div><div class="valeur">${valeur}</div><div class="detail">${detail}</div></div>`;
     $('#kpis').innerHTML =
       tuile('Total dépensé', euros.format(k.depenses), 'net des remboursements') +
       tuile('Moyenne mensuelle', euros.format(k.moyenne), `sur ${k.nbMois} mois`) +
       tuile('Voyages', euros.format(k.voyages), 'recharges Revolut − retours') +
-      tuile('Solde entrées − sorties', (k.solde > 0 ? '+' : '') + euros.format(k.solde),
-        `entrées ${euros.format(k.revenus)} · sorties ${euros.format(k.depenses)}`);
+      tuile('Revenus − Dépenses', signe(k.solde),
+        `revenus ${euros.format(k.revenus)} · dépenses ${euros.format(k.depenses)} · hors épargne`) +
+      tuile('Épargné sur la période', signe(k.epargne), 'versements − retours') +
+      tuile("Taux d'épargne", k.tauxEpargne == null ? '—' : pct.format(k.tauxEpargne), 'épargne nette / revenus');
   }
 
   function afficherCategories(cats) {
@@ -133,8 +142,8 @@
     const ops = filtrer(opsPeriode);
     const visibles = ops.slice(0, etat.limite);
     const cats = toutesCategories();
-    const total = ops.reduce((s, o) => s + (o.nature === 'exclu' ? 0 : o.montant), 0);
-    $('#resume-ops').textContent = `${ops.length} opération${ops.length > 1 ? 's' : ''} · solde ${euros.format(total)} (hors exclues)`;
+    const total = ops.reduce((s, o) => s + (o.nature === 'depense' || o.nature === 'revenu' ? o.montant : 0), 0);
+    $('#resume-ops').textContent = `${ops.length} opération${ops.length > 1 ? 's' : ''} · revenus − dépenses ${signe(total)} (hors épargne et exclues)`;
     $('#ops').innerHTML = `<thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th class="col-banque">Catégorie banque</th><th class="montant">Montant</th></tr></thead><tbody>` +
       visibles.map(o => {
         const opts = (o.regle === 'manuel' ? '<option value="__auto">↺ Revenir à la règle</option>' : '')
