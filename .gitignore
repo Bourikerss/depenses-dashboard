@@ -1,0 +1,13 @@
+# Données bancaires : ne JAMAIS commiter
+*.csv
+*.xlsx
+*.xls
+*.ods
+data/
+# Seul le fichier d'exemple (fausses données) est autorisé
+!exemple-anonyme.xlsx
+!exemple-anonyme.csv
+
+.DS_Store
+node_modules/
+.claude/

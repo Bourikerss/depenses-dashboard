@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Aucune connexion sortante : seuls les scripts de ce site et des deux CDN
+       (versions figées + contrôle d'intégrité SRI) sont autorisés. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net https://cdn.sheetjs.com; style-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex">
+  <title>Mes dépenses</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="entete">
+    <h1>Mes dépenses</h1>
+    <div class="actions">
+      <label class="bouton principal" for="fichier">Importer un relevé</label>
+      <input id="fichier" type="file" accept=".xlsx,.xls,.csv,.txt" multiple hidden>
+      <button class="bouton" id="btn-reglages" type="button">Réglages</button>
+      <button class="bouton danger" id="btn-effacer" type="button">Effacer mes données</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="accueil" class="depot">
+      <div class="depot-cadre" id="zone-depot">
+        <p class="depot-titre">Glisse ton relevé bancaire ici</p>
+        <p>.xlsx ou .csv exporté depuis ta banque, ou <label for="fichier" class="lien">choisis un fichier</label>.</p>
+        <p class="discret">Le fichier est lu dans ton navigateur. Rien n'est envoyé sur Internet.</p>
+        <button class="bouton" id="btn-exemple" type="button">Essayer avec des données fictives</button>
+      </div>
+    </section>
+
+    <div id="tableau-de-bord" hidden>
+      <div class="barre">
+        <div class="segments" id="periodes" role="group" aria-label="Période">
+          <button type="button" data-p="mois">Mois en cours</button>
+          <button type="button" data-p="3m">3 mois</button>
+          <button type="button" data-p="6m">6 mois</button>
+          <button type="button" data-p="12m">12 mois</button>
+          <button type="button" data-p="tout">Tout</button>
+        </div>
+        <p class="discret" id="libelle-periode"></p>
+      </div>
+
+      <p class="alerte" id="alerte-nom" hidden>
+        Règle de remboursement Revolut : ton nom n'est pas renseigné, donc tous les virements reçus depuis Revolut sont comptés comme des remboursements de voyage.
+        <button class="lien" type="button" id="lien-reglages">Indiquer mon nom</button>
+      </p>
+
+      <section class="kpis" id="kpis"></section>
+
+      <div class="grille">
+        <section class="carte large">
+          <h2>Dépenses par mois</h2>
+          <div class="graphe"><canvas id="g-mois" role="img" aria-label="Dépenses nettes par mois"></canvas></div>
+        </section>
+
+        <section class="carte haute">
+          <h2>Répartition par catégorie</h2>
+          <div class="graphe donut"><canvas id="g-cat" role="img" aria-label="Répartition des dépenses par catégorie"></canvas></div>
+          <ul class="liste-cat" id="liste-cat"></ul>
+        </section>
+
+        <section class="carte">
+          <h2>Voyages</h2>
+          <p class="discret">Recharges Revolut moins les retours, par mois.</p>
+          <div class="graphe"><canvas id="g-voyages" role="img" aria-label="Dépenses voyage nettes par mois"></canvas></div>
+        </section>
+
+        <section class="carte">
+          <h2>Top 10 des commerçants</h2>
+          <ol class="top" id="top"></ol>
+        </section>
+
+        <section class="carte large">
+          <h2>Abonnements et prélèvements récurrents</h2>
+          <p class="discret">Détectés sur tout l'historique : au moins 3 débits réguliers d'un montant stable.</p>
+          <div class="defile"><table class="tab" id="recurrents"></table></div>
+        </section>
+
+        <section class="carte large">
+          <h2>Opérations</h2>
+          <div class="filtres">
+            <input type="search" id="f-recherche" placeholder="Rechercher un libellé, un montant…" aria-label="Rechercher">
+            <select id="f-categorie" aria-label="Catégorie"></select>
+            <select id="f-nature" aria-label="Nature">
+              <option value="">Tout</option>
+              <option value="depense">Dépenses</option>
+              <option value="revenu">Revenus</option>
+              <option value="exclu">Exclues</option>
+            </select>
+          </div>
+          <p class="discret" id="resume-ops"></p>
+          <div class="defile"><table class="tab ops" id="ops"></table></div>
+          <button class="bouton" type="button" id="plus" hidden>Afficher plus</button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <dialog id="reglages">
+    <form method="dialog" class="dialogue">
+      <h2>Réglages</h2>
+      <label class="champ">
+        <span>Ton nom, tel qu'il apparaît sur tes virements</span>
+        <input type="text" id="r-nom" autocomplete="off" placeholder="ex. Prénom Nom">
+        <small>Il sert à reconnaître tes propres retours depuis Revolut. Il reste stocké dans ce navigateur.</small>
+      </label>
+      <label class="champ">
+        <span>Ton employeur, tel qu'il apparaît sur ta paie</span>
+        <input type="text" id="r-employeur" autocomplete="off" placeholder="ex. NOM DE L'ENTREPRISE">
+        <small>Il sert à reconnaître ton salaire (« Paie du mois ») et tes remboursements de frais pro (« REMB FRAIS PRO »).</small>
+      </label>
+      <h3>Fichiers importés</h3>
+      <ul id="r-fichiers" class="fichiers"></ul>
+      <p class="discret" id="r-manuel"></p>
+      <div class="actions">
+        <button class="bouton" value="annuler" type="submit">Fermer</button>
+        <button class="bouton principal" id="r-enregistrer" value="ok" type="submit">Enregistrer</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="voile-depot" class="voile" hidden><p>Dépose le fichier</p></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"
+          integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC"
+          crossorigin="anonymous"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+          integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT"
+          crossorigin="anonymous"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/categorize.js"></script>
+  <script src="js/analytics.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

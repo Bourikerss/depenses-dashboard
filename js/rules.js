@@ -1,0 +1,164 @@
+/* =====================================================================
+ * RÈGLES DE CATÉGORISATION — fichier fait pour être modifié à la main.
+ *
+ * Principe :
+ *  1. Chaque opération garde la catégorie donnée par la banque (« Categorie »).
+ *  2. Les règles ci-dessous la surchargent, testées DANS L'ORDRE : la
+ *     première dont la condition `si` est vraie gagne.
+ *  3. Une recatégorisation faite à la main dans l'interface passe avant tout.
+ *
+ * Les textes sont comparés après normalisation : MAJUSCULES, sans accents,
+ * espaces multiples réduits. Écris donc tes mots-clés sans accent
+ * (« ENVOYE DEPUIS REVOLUT », pas « Envoyé depuis Revolut »).
+ *
+ * Champs disponibles dans `op` (déjà normalisés) :
+ *   op.simple  « Libelle simplifie »        op.libelle « Libelle operation »
+ *   op.infos   « Informations complementaires »
+ *   op.type    « Type operation »           op.cat / op.sousCat (banque)
+ *   op.montant nombre signé (négatif = débit)   op.debit / op.credit (booléens)
+ *
+ * `type` du résultat :
+ *   'depense' → compte dans les dépenses. Un crédit dans une catégorie de
+ *               dépense vient EN DÉDUCTION de cette catégorie.
+ *   'revenu'  → compte dans les entrées.
+ *   'exclu'   → ni dépense ni revenu (virements entre tes comptes…).
+ * ===================================================================== */
+
+window.REGLES = {
+  /* ---- Paramètres ---------------------------------------------------- */
+
+  // Employeur par défaut (règles salaire et frais pro). Le nom saisi dans
+  // « Réglages » le remplace : il reste dans ton navigateur, pas dans le dépôt.
+  employeur: 'EXEMPLE SA',
+
+  // Mots qui signalent une entreprise ou un organisme : un virement dont
+  // l'émetteur ou le bénéficiaire en contient un n'est PAS « Entre amis ».
+  marqueursEntreprise: [
+    'SA', 'SAS', 'SASU', 'SARL', 'EURL', 'SCI', 'SNC', 'GIE', 'SE', 'LTD', 'GMBH', 'INC',
+    'CAF', 'CPAM', 'C.P.A.M.', 'URSSAF', 'DGFIP', 'TRESOR', 'IMPOTS', 'POLE EMPLOI',
+    'FRANCE TRAVAIL', 'BANQUE', 'ASSURANCE', 'ASSURANCES', 'MUTUELLE',
+    'MAIRIE', 'UNIVERSITE', 'CROUS', 'SNCF', 'AMAZON', 'PAYPAL', 'REVOLUT', 'EXEMPLE',
+  ],
+
+  // Organismes de remboursement de soins (en plus de la sous-catégorie banque).
+  organismesSante: ['CPAM', 'C.P.A.M.', 'AMELI', 'MUTUELLE', 'HARMONIE', 'MGEN', 'ALAN'],
+
+  // Noms affichés pour les catégories de la banque (clé = nom normalisé).
+  // Sert aussi à fusionner « Sante » et « Santé ».
+  libelles: {
+    'SANTE': 'Santé',
+    'LOISIRS ET SORTIES': 'Loisirs et sorties',
+    'VIE QUOTIDIENNE': 'Vie quotidienne',
+    "REVENUS ET RENTREES D'ARGENT": "Revenus et rentrées d'argent",
+    'ETUDES ET ENFANTS': 'Études et enfants',
+    'IMPOTS ET TAXES': 'Impôts et taxes',
+  },
+
+  // Utilisé UNIQUEMENT pour les fichiers sans colonne « Categorie »
+  // (export d'une autre banque). Mots-clés cherchés dans les libellés.
+  motsClesSecours: {
+    'Courses': ['CARREFOUR', 'LECLERC', 'AUCHAN', 'LIDL', 'INTERMARCHE', 'MONOPRIX', 'FRANPRIX', 'SUPER U', 'ALDI', 'CASINO'],
+    'Restaurants': ['RESTAURANT', 'KFC', 'MCDO', 'MC DONALD', 'BURGER', 'SUSHI', 'PIZZA', 'UBER EATS', 'DELIVEROO', 'BOULANGERIE'],
+    'Transports': ['SNCF', 'TOTAL', 'ESSO', 'SHELL', 'BP ', 'UBER', 'RATP', 'BLABLACAR', 'PEAGE', 'VINCI'],
+    'Abonnements': ['NETFLIX', 'SPOTIFY', 'DEEZER', 'DISNEY', 'APPLE.COM', 'GOOGLE', 'FREE MOBILE', 'SFR', 'BOUYGUES', 'ORANGE'],
+    'Logement': ['LOYER', 'EDF', 'ENGIE', 'VEOLIA', 'ASSURANCE HABITATION'],
+    'Loisirs': ['CINEMA', 'FNAC', 'STEAM', 'PLAYSTATION', 'CONCERT', 'BASIC FIT', 'DECATHLON'],
+    'Shopping': ['AMAZON', 'ZARA', 'H&M', 'KIABI', 'IKEA', 'ACTION'],
+    'Santé': ['PHARMACIE', 'MEDECIN', 'DOCTOLIB', 'DENTISTE', 'OPTICIEN'],
+  },
+
+  /* ---- Règles, dans l'ordre ------------------------------------------ */
+  // `badge` = texte court affiché dans le tableau pour vérifier.
+  // `si(op, ctx)` = condition. `alors` = { categorie, type } ou fonction.
+  // ctx.contient(texte, mot) / ctx.commencePar(texte, mot) / ctx.estMoi(nom)
+  // ctx.estEntreprise(texte) / ctx.estVirement(op) / ctx.employeur
+  ordre: [
+    {
+      id: 'revolut-sortant',
+      badge: 'Revolut → Voyages',
+      // 1. Rechargement CB Revolut ou virement sortant vers Revolut.
+      si: (op, c) => op.debit && (c.commencePar(op.simple, 'REVOLUT') || c.contient(op.libelle, 'REVOLUT')),
+      alors: { categorie: 'Voyages', type: 'depense' },
+    },
+    {
+      id: 'revolut-entrant-moi',
+      badge: 'Retour Revolut (moi)',
+      // 2a. Virement reçu « Envoye depuis Revolut » et émis par moi :
+      //     vient en déduction des Voyages.
+      si: (op, c) => op.credit && c.contient(op.infos, 'ENVOYE DEPUIS REVOLUT') && c.estMoi(op.simple) !== false,
+      alors: { categorie: 'Voyages', type: 'depense' },
+    },
+    {
+      id: 'revolut-entrant-ami',
+      badge: 'Revolut (ami)',
+      // 2b. Même chose mais émis par quelqu'un d'autre.
+      si: (op, c) => op.credit && c.contient(op.infos, 'ENVOYE DEPUIS REVOLUT'),
+      alors: { categorie: 'Entre amis', type: 'depense' },
+    },
+    {
+      id: 'exclue',
+      badge: 'Transaction exclue',
+      // 3. Virements internes, livret, PEA… marqués par la banque.
+      si: (op, c) => c.commencePar(op.cat, 'TRANSACTION EXCLUE'),
+      alors: { categorie: 'Exclu', type: 'exclu' },
+    },
+    {
+      id: 'salaire',
+      badge: 'Salaire',
+      // 4. Paie de l'employeur.
+      si: (op, c) => op.credit && c.contient(op.simple + ' ' + op.libelle, c.employeur) && c.contient(op.infos, 'PAIE DU MOIS'),
+      alors: { categorie: 'Revenus / Salaire', type: 'revenu' },
+    },
+    {
+      id: 'frais-pro',
+      badge: 'Frais pro',
+      // 5. Remboursement de frais pro avancés : déduit des dépenses
+      //    (affiché comme une ligne négative « Frais pro remboursés »).
+      si: (op, c) => c.contient(op.simple + ' ' + op.libelle, c.employeur) && c.contient(op.infos, 'REMB FRAIS PRO'),
+      alors: { categorie: 'Frais pro remboursés', type: 'depense' },
+    },
+    {
+      id: 'remb-sante',
+      badge: 'Remb. santé',
+      // 6. Remboursements de soins : déduits de Santé.
+      si: (op, c) => op.credit && (c.contient(op.sousCat, 'REMBOURSEMENTS DE SOINS')
+        || REGLES.organismesSante.some(m => c.contient(op.simple, m))),
+      alors: { categorie: 'Santé', type: 'depense' },
+    },
+    {
+      id: 'remb-carte',
+      badge: 'Remb. carte',
+      // (Ajout) Crédit sur carte bancaire = remboursement d'un commerçant :
+      // déduit de la catégorie du dernier achat chez ce commerçant.
+      si: (op) => op.credit && op.type.startsWith('CARTE'),
+      alors: (op, c) => ({ categorie: c.categorieDernierAchat(op) || 'Autres', type: 'depense' }),
+    },
+    {
+      id: 'wero',
+      badge: 'Wero',
+      // 7a. Envois Wero.
+      si: (op, c) => c.contient(op.simple + ' ' + op.libelle, 'WERO'),
+      alors: { categorie: 'Entre amis', type: 'depense' },
+    },
+    {
+      id: 'particulier',
+      badge: 'Virement particulier',
+      // 7b. Virement (émis ou reçu) non catégorisé par la banque, vers ou
+      //     depuis quelqu'un qui n'est pas une entreprise.
+      si: (op, c) => c.estVirement(op) && c.commencePar(op.cat, 'A CATEGORISER') && !c.estEntreprise(op.simple),
+      alors: { categorie: 'Entre amis', type: 'depense' },
+    },
+    // 8. Cotisation bancaire + remise le même jour : rien à faire, les deux
+    //    restent dans « Banque et assurances » et le net fait 0.
+    {
+      id: 'a-categoriser',
+      badge: 'À catégoriser → Autres',
+      // 9. Tout ce que la banque n'a pas catégorisé.
+      si: (op, c) => c.commencePar(op.cat, 'A CATEGORISER'),
+      alors: { categorie: 'Autres', type: 'depense' },
+    },
+  ],
+
+  // Catégories de la banque considérées comme des revenus.
+  categoriesRevenus: ["REVENUS ET RENTREES D'ARGENT"],
+};
