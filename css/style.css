@@ -151,6 +151,36 @@ main { max-width: 1200px; margin: 0 auto; padding: 16px; }
 .filtres input { flex: 1 1 240px; min-width: 0; }
 #plus { margin-top: .8rem; }
 
+/* Voyages */
+.titre-carte { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; flex-wrap: wrap; }
+.bouton.petit { font-size: .82rem; padding: .3rem .65rem; }
+.voyages { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: .4rem; }
+.voyage { border: 1px solid var(--bord); border-radius: var(--rayon); padding: .8rem .9rem; background: var(--page); }
+.voyage h3 { margin: 0; font-size: .95rem; }
+.voyage .dates { color: var(--discret); font-size: .8rem; margin-bottom: .5rem; }
+.voyage .total { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.voyage .ligne { display: flex; justify-content: space-between; gap: .5rem; font-size: .84rem; padding: .12rem 0; }
+.voyage .ligne span:first-child { color: var(--encre-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.voyage .phases { height: 8px; border-radius: 4px; overflow: hidden; display: flex; gap: 2px; margin: .45rem 0 .2rem; background: var(--grille); }
+.voyage .phases span { display: block; height: 100%; }
+.voyage .phases .avant { background: var(--s7); }
+.voyage .phases .place { background: var(--s2); }
+.voyage .legende-phases { display: flex; gap: .8rem; font-size: .78rem; color: var(--encre-2); margin-bottom: .45rem; flex-wrap: wrap; }
+.voyage .legende-phases i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: .3rem; vertical-align: -1px; }
+.voyage .legende-phases .avant { background: var(--s7); }
+.voyage .legende-phases .place { background: var(--s2); }
+.voyage details { margin-top: .4rem; font-size: .84rem; }
+.voyage summary { cursor: pointer; color: var(--accent); }
+.suggestion { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .8rem; background: var(--alerte-fond); border: 1px solid var(--bord); border-radius: var(--rayon); padding: .6rem .8rem; font-size: .88rem; margin-bottom: 12px; }
+.suggestion p { margin: 0; flex: 1 1 260px; }
+.ajout-voyage { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin-top: .5rem; }
+.ajout-voyage input { font: inherit; font-size: .88rem; padding: .4rem .5rem; border-radius: 8px; border: 1px solid var(--bord); background: var(--page); color: var(--encre); }
+.ajout-voyage #v-nom { flex: 1 1 160px; min-width: 0; }
+.ajout-voyage label { display: inline-flex; align-items: center; gap: .3rem; font-size: .85rem; color: var(--encre-2); }
+.erreur { color: var(--danger); font-size: .85rem; margin: .3rem 0 0; }
+.ops select.sel-voyage { margin-top: .25rem; }
+.badge.voyage-b { border-color: color-mix(in srgb, var(--s2) 55%, transparent); color: var(--encre-2); }
+
 /* Réglages */
 dialog { border: 1px solid var(--bord); border-radius: 14px; padding: 0; width: min(520px, calc(100vw - 32px)); background: var(--surface); color: var(--encre); }
 dialog::backdrop { background: rgba(0, 0, 0, .35); }

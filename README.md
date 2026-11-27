@@ -32,6 +32,18 @@ Si la colonne « Categorie » de la banque est présente, elle sert de base.
 
 En local, ouvre simplement `index.html`. Pour que le bouton d'exemple fonctionne, lance plutôt `python3 -m http.server` puis ouvre http://localhost:8000.
 
+### Mes voyages
+
+Ton export ne contient ni pays ni devise : c'est donc à toi de déclarer tes voyages. Ouvre **Réglages › Mes voyages** et indique un nom, une date de début et une date de fin. Ces voyages restent dans ton navigateur, jamais dans le code.
+
+- **Pendant le voyage** : tout paiement carte dont la date d'opération tombe entre les deux dates passe dans « Voyages ». La sous-catégorie de la banque est conservée (Voyages › Restaurants, Voyages › Taxis…). Les abonnements récurrents (salle de sport, streaming…) et les prélèvements gardent leur catégorie.
+- **Réservations** : BOOKING, BKG, Flights on Book, HOLAFLY, AIRBNB, RYANAIR, EASYJET… passent dans « Voyages ». La liste se modifie dans `motsReservation`, dans `js/rules.js`. Une réservation est rattachée d'office au voyage suivant (moins de 180 jours plus tard). Le menu sous la catégorie, dans le tableau des opérations, permet de choisir un autre voyage.
+- **Revolut** : une recharge faite pendant le voyage ou dans les 15 jours avant y est rattachée, de même qu'un retour d'argent dans les 30 jours après. Ces montants comptent comme dépensés « sur place ».
+- **Cartes voyage** : pour chaque voyage, le total, la part payée avant le départ et sur place, le coût par jour et le détail par sous-catégorie.
+- **Voyages non déclarés** : si plusieurs opérations « signal » (Grab, Holafly, Bolt, une ville étrangère, des frais hors zone euro…) apparaissent à quelques jours d'écart hors d'un voyage déclaré, un bandeau propose de créer le voyage. Rien n'est créé sans ton clic sur « Ajouter ». La liste se modifie dans `signauxVoyage`.
+
+Ordre d'application des règles : Épargne > Virements internes > Voyages (dates, réservations) > Revolut > le reste.
+
 ### Le groupe Épargne
 
 L'épargne n'est ni une dépense ni un revenu. Elle n'entre dans aucun calcul de dépenses : chiffres clés, graphique par mois, donut, top commerçants et abonnements.
@@ -55,7 +67,7 @@ Tout est dans [`js/rules.js`](js/rules.js) :
   - `'epargne'` : groupe Épargne ;
   - `'exclu'` : ni dépense ni revenu (ignoré partout).
 - Les textes sont comparés en majuscules et sans accents. Écris donc `'ENVOYE DEPUIS REVOLUT'`, pas « Envoyé depuis Revolut ».
-- `motsEpargne`, `marqueursEntreprise`, `organismesSante`, `libelles` et `motsClesSecours` sont de simples listes à compléter.
+- `motsEpargne`, `motsReservation`, `signauxVoyage`, `marqueursEntreprise`, `organismesSante`, `libelles` et `motsClesSecours` sont de simples listes à compléter.
 
 Exemple de règle supplémentaire, à placer dans `ordre` avant `'a-categoriser'` :
 

@@ -2,7 +2,7 @@
  * Fichiers importés, recatégorisations manuelles et réglages. */
 window.Stockage = (() => {
   const P = 'depdash.';
-  const CLES = ['fichiers', 'manuel', 'reglages', 'ui'];
+  const CLES = ['fichiers', 'manuel', 'reglages', 'ui', 'voyages', 'rattachements', 'suggestionsIgnorees'];
 
   function lire(cle, defaut) {
     try {
@@ -23,6 +23,14 @@ window.Stockage = (() => {
     reglages: () => lire('reglages', { nom: '' }),
     enregistrerReglages: r => ecrire('reglages', r),
     ui: () => lire('ui', {}),
+    // Voyages déclarés : [{ id, nom, debut, fin }] — jamais dans le code.
+    voyages: () => lire('voyages', []),
+    enregistrerVoyages: v => ecrire('voyages', v),
+    // Rattachement manuel opération → voyage : { idOperation: idVoyage | '__aucun' }
+    rattachements: () => lire('rattachements', {}),
+    enregistrerRattachements: r => ecrire('rattachements', r),
+    suggestionsIgnorees: () => lire('suggestionsIgnorees', []),
+    enregistrerSuggestionsIgnorees: l => ecrire('suggestionsIgnorees', l),
     enregistrerUi: u => ecrire('ui', u),
     toutEffacer() {
       try {

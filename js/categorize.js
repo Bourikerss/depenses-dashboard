@@ -68,14 +68,19 @@ window.Categoriseur = (() => {
   }
 
   /* Catégorise toutes les opérations. `manuel` = { id: categorie }. */
-  function categoriser(ops, { nom = '', employeur = '', manuel = {} } = {}) {
+  function categoriser(ops, { nom = '', employeur = '', manuel = {}, voyages = [], rattachements = {} } = {}) {
     const nomMots = mots(nom).filter(m => !CIVILITES.has(m));
     const achats = new Map(); // commerçant -> [{date, categorie}]
     let incertain = false;
+    // Abonnements récurrents calculés sur les opérations brutes.
+    const recurrents = Analyse.commercantsRecurrents(ops.map(op => ({ date: op.date, montant: op.montant, commercant: cleCommercant(op) })));
 
     const ctx = {
       contient, contientMot, commencePar,
       employeur: N(employeur || REGLES.employeur),
+      voyageA: date => voyages.find(v => date >= v.debut && date <= v.fin) || null,
+      estRecurrent: op => recurrents.has(op.cle),
+      mentionneRevolut: op => contient(op.simple + ' ' + op.libelle + ' ' + op.infos, 'REVOLUT'),
       estVirement: op => op.type.startsWith('VIR'),
       estEntreprise: texte => {
         const t = ' ' + N(texte).replace(/[^A-Z0-9.&' ]/g, ' ') + ' ';
@@ -132,7 +137,34 @@ window.Categoriseur = (() => {
         achats.get(o.cle).push({ date: op.date, categorie: op.categorie });
       }
     }
+    rattacher(ops, voyages, rattachements);
     return ops;
+  }
+
+  /* Rattache chaque opération « Voyages » à un voyage déclaré.
+   * Priorité au choix manuel (rattachements[id] = id du voyage ou '__aucun'). */
+  const decaler = (d, n) => new Date(Date.parse(d) + n * 86400000).toISOString().slice(0, 10);
+  function rattacher(ops, voyages, rattachements) {
+    const parId = new Map(voyages.map(v => [v.id, v]));
+    const contenant = (d, avant = 0, apres = 0) => voyages.find(v => d >= decaler(v.debut, -avant) && d <= decaler(v.fin, apres));
+    const prochain = d => voyages.filter(v => v.debut > d && v.debut <= decaler(d, REGLES.joursReservationMax))
+      .sort((a, b) => a.debut.localeCompare(b.debut))[0];
+    for (const op of ops) {
+      op.voyage = null; op.phase = null; op.sousVoyage = null; op.voyageManuel = false;
+      if (op.categorie !== 'Voyages') continue;
+      const revolut = op.regle === 'revolut-sortant' || op.regle === 'revolut-entrant-moi';
+      let v;
+      const choix = rattachements[op.id];
+      if (choix) { v = parId.get(choix) || null; op.voyageManuel = true; }
+      else if (op.regle === 'revolut-sortant') v = contenant(op.date, REGLES.joursRevolutAvant, 0);
+      else if (op.regle === 'revolut-entrant-moi') v = contenant(op.date, 0, REGLES.joursRevolutApres);
+      else v = contenant(op.date) || prochain(op.date);
+      if (!v) continue;
+      op.voyage = v.id;
+      // Revolut = argent dépensé sur place, même si rechargé avant le départ.
+      op.phase = revolut || op.date >= v.debut ? 'sur place' : 'avant';
+      op.sousVoyage = revolut ? 'Revolut' : (op.sousCat || op.cat || 'Autres');
+    }
   }
 
   function parDefaut(op, o) {
@@ -152,5 +184,5 @@ window.Categoriseur = (() => {
     return { categorie: libelleCategorie(op.cat), type: 'depense', regle: 'banque', badge: 'Banque' };
   }
 
-  return { fusionner, categoriser, empreinte, cleCommercant, typePourCategorie, libelleCategorie };
+  return { fusionner, categoriser, rattacher, empreinte, cleCommercant, typePourCategorie, libelleCategorie };
 })();

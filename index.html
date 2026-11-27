@@ -51,6 +51,8 @@
         <button class="lien" type="button" id="lien-reglages">Indiquer mon nom</button>
       </p>
 
+      <div id="suggestions"></div>
+
       <section class="kpis" id="kpis"></section>
 
       <div class="grille">
@@ -67,13 +69,21 @@
 
         <section class="carte">
           <h2>Voyages</h2>
-          <p class="discret">Recharges Revolut moins les retours, par mois.</p>
+          <p class="discret">Paiements carte pendant tes voyages, réservations et Revolut (moins les retours), par mois.</p>
           <div class="graphe"><canvas id="g-voyages" role="img" aria-label="Dépenses voyage nettes par mois"></canvas></div>
         </section>
 
         <section class="carte">
           <h2>Top 10 des commerçants</h2>
           <ol class="top" id="top"></ol>
+        </section>
+
+        <section class="carte large">
+          <div class="titre-carte">
+            <h2>Mes voyages</h2>
+            <button class="bouton petit" type="button" id="btn-voyages">Gérer mes voyages</button>
+          </div>
+          <div class="voyages" id="voyages-cartes"></div>
         </section>
 
         <section class="carte large">
@@ -116,6 +126,17 @@
         <input type="text" id="r-employeur" autocomplete="off" placeholder="ex. NOM DE L'ENTREPRISE">
         <small>Il sert à reconnaître ton salaire (« Paie du mois ») et tes remboursements de frais pro (« REMB FRAIS PRO »).</small>
       </label>
+      <h3 id="titre-voyages">Mes voyages</h3>
+      <p class="discret">Les paiements carte faits entre ces dates passent dans « Voyages ». Ces dates restent dans ton navigateur.</p>
+      <ul id="r-voyages" class="fichiers"></ul>
+      <div class="ajout-voyage">
+        <input type="text" id="v-nom" placeholder="Nom (ex. Portugal)" aria-label="Nom du voyage" autocomplete="off">
+        <label><span>Du</span> <input type="date" id="v-debut" aria-label="Date de début"></label>
+        <label><span>au</span> <input type="date" id="v-fin" aria-label="Date de fin"></label>
+        <button class="bouton" type="button" id="v-ajouter">Ajouter</button>
+      </div>
+      <p class="erreur" id="v-erreur" hidden></p>
+
       <h3>Fichiers importés</h3>
       <ul id="r-fichiers" class="fichiers"></ul>
       <p class="discret" id="r-manuel"></p>
